@@ -1,5 +1,27 @@
-<<<<<<< HEAD
-# Flutter/Dart
+# ─── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# ─── Django ───────────────────────────────────────────────────────────────────
+local_settings.py
+db.sqlite3
+media/
+staticfiles/
+
+# ─── Environnement ────────────────────────────────────────────────────────────
+.env
+.env.local
+.env.production
+*.env.local
+.envrc
+venv/
+env/
+.venv/
+
+# ─── Flutter / Dart (mobile/) ─────────────────────────────────────────────────
 .dart_tool/
 .packages
 .pub-cache/
@@ -7,36 +29,7 @@
 build/
 *.g.dart
 *.freezed.dart
-=======
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-.Python
-*.pyc
-
-# Django
-*.log
-local_settings.py
-db.sqlite3
-media/
-staticfiles/
-
-# Environment
-.env
-.env.local
-.env.production
-venv/
-env/
-.venv/
->>>>>>> origin/main
-
-# IDE
-.idea/
-.vscode/
-<<<<<<< HEAD
-*.iml
+pubspec.lock
 
 # Android
 android/.gradle/
@@ -54,29 +47,22 @@ ios/Flutter/Flutter.podspec
 # macOS
 macos/Flutter/GeneratedPluginRegistrant.swift
 
-# Generated files
-pubspec.lock
-
-# Environment
-.env
-*.env.local
-.envrc
-=======
+# ─── IDE / OS ─────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.iml
 *.swp
 *.swo
 .DS_Store
 
-# Docker
+# ─── Docker ───────────────────────────────────────────────────────────────────
 *.override.yml
 
-# Logs
+# ─── Logs ─────────────────────────────────────────────────────────────────────
 logs/
 *.log
 
-# Coverage
+# ─── Tests / couverture ───────────────────────────────────────────────────────
 .coverage
 htmlcov/
-
-# Pytest
 .pytest_cache/
->>>>>>> origin/main
