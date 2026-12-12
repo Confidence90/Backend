@@ -1,3 +1,4 @@
+from django.db.models import Q
 from rest_framework import viewsets, status, mixins
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -18,7 +19,13 @@ class TransactionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return Transaction.objects.filter(payer=self.request.user).order_by('-created_at')
+        # Payeur (client) ET bénéficiaire (prestataire) : sans le payee,
+        # le portefeuille d'un prestataire serait toujours vide.
+        user = self.request.user
+        return (
+            Transaction.objects.filter(Q(payer=user) | Q(payee=user))
+            .order_by('-created_at')
+        )
 
     @action(detail=False, methods=['post'], url_path='initiate')
     def initiate(self, request):
