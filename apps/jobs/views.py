@@ -16,6 +16,7 @@ from .serializers import (
 )
 from .filters import JobFilter
 from .permissions import IsClient, IsOwnerOrReadOnly, IsJobClient, IsProvider
+from apps.notifications.models import Notification
 from apps.notifications.tasks import send_notification_task
 
 logger = logging.getLogger('apps.jobs')
@@ -37,7 +38,8 @@ class JobViewSet(viewsets.ModelViewSet):
     reject_application PATCH /jobs/{id}/applications/{app_id}/reject/
     complete      PATCH /jobs/{id}/complete/
     cancel        PATCH /jobs/{id}/cancel/
-    my_jobs       GET   /jobs/my_jobs/
+    my_jobs       GET   /jobs/my-jobs/
+    assigned_to_me GET  /jobs/assigned/
     """
     filterset_class = JobFilter
     search_fields   = ['title', 'description', 'city', 'district']
@@ -65,6 +67,9 @@ class JobViewSet(viewsets.ModelViewSet):
             return [IsAuthenticated(), IsJobClient()]
         if self.action == 'apply':
             return [IsAuthenticated(), IsProvider()]
+        if self.action in ('my_jobs', 'assigned_to_me'):
+            # Filtrent sur request.user : un visiteur anonyme provoquerait une 500.
+            return [IsAuthenticated()]
         return [IsAuthenticatedOrReadOnly()]
 
     @action(detail=False, methods=['get'], url_path='my-jobs')
@@ -83,12 +88,12 @@ class JobViewSet(viewsets.ModelViewSet):
         """Missions assignées au prestataire connecté."""
         qs = self.get_queryset().filter(assigned_to=request.user)
         page = self.paginate_queryset(qs)
-        serializer = JobListSerializer(
-            page or qs, many=True, context={'request': request}
-        )
         if page is not None:
-            return self.get_paginated_response(serializer.data)
-        return Response(serializer.data)
+            # Ne pas utiliser `page or qs` : une page vide renverrait tout le queryset.
+            return self.get_paginated_response(
+                JobListSerializer(page, many=True, context={'request': request}).data
+            )
+        return Response(JobListSerializer(qs, many=True, context={'request': request}).data)
 
     @action(detail=True, methods=['post'])
     def apply(self, request, pk=None):
@@ -104,7 +109,7 @@ class JobViewSet(viewsets.ModelViewSet):
         # Notifie le client
         send_notification_task.delay(
             recipient_id=str(job.client.id),
-            notif_type='new_application',
+            notif_type=Notification.NotificationType.NEW_APPLICATION,
             title='Nouvelle candidature',
             body=f"{request.user.get_full_name()} a postulé à : {job.title}",
             data={'job_id': str(job.id), 'application_id': str(application.id)}
@@ -153,7 +158,7 @@ class JobViewSet(viewsets.ModelViewSet):
         # Notifie le prestataire
         send_notification_task.delay(
             recipient_id=str(application.applicant.id),
-            notif_type='application_accepted',
+            notif_type=Notification.NotificationType.APPLICATION_ACCEPTED,
             title='Candidature acceptée ! 🎉',
             body=f"Votre candidature pour « {job.title} » a été acceptée.",
             data={'job_id': str(job.id)}
@@ -178,7 +183,7 @@ class JobViewSet(viewsets.ModelViewSet):
 
         send_notification_task.delay(
             recipient_id=str(application.applicant.id),
-            notif_type='application_rejected',
+            notif_type=Notification.NotificationType.APPLICATION_REJECTED,
             title='Candidature non retenue',
             body=f"Votre candidature pour « {job.title} » n'a pas été retenue.",
             data={'job_id': str(job.id)}
@@ -202,7 +207,7 @@ class JobViewSet(viewsets.ModelViewSet):
         if job.assigned_to:
             send_notification_task.delay(
                 recipient_id=str(job.assigned_to.id),
-                notif_type='job_completed',
+                notif_type=Notification.NotificationType.JOB_COMPLETED,
                 title='Mission terminée',
                 body=f"La mission « {job.title} » est marquée terminée. Laissez un avis !",
                 data={'job_id': str(job.id)}

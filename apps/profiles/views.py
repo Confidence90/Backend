@@ -91,11 +91,14 @@ class ProfileViewSet(viewsets.ReadOnlyModelViewSet):
         parser_classes=[MultiPartParser, FormParser]
     )
     def add_portfolio(self, request):
-        profile = Profile.objects.get(user=request.user)
-        serializer = PortfolioItemSerializer(data=request.data)
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        serializer = PortfolioItemSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         item = serializer.save(profile=profile)
-        return Response(PortfolioItemSerializer(item).data, status=status.HTTP_201_CREATED)
+        return Response(
+            PortfolioItemSerializer(item, context={'request': request}).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class CategoryListView(generics.ListAPIView):
