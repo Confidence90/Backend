@@ -1,27 +1,25 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'core/theme/app_theme.dart';
-import 'shared/navigation/app_router.dart';
-import 'shared/providers/app_providers.dart';
+import 'app/router.dart';
+import 'state/providers.dart';
+import 'ui/theme.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('fr');
+  final prefs = await SharedPreferences.getInstance();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
-
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.dark,
-    statusBarBrightness: Brightness.light,
+  runApp(ProviderScope(
+    overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+    child: const BaaraLinkApp(),
   ));
-
-  runApp(const ProviderScope(child: BaaraLinkApp()));
 }
 
 class BaaraLinkApp extends ConsumerWidget {
@@ -29,45 +27,28 @@ class BaaraLinkApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final router = ref.watch(routerProvider);
-    final isDark = ref.watch(isDarkModeProvider);
-
     return MaterialApp.router(
       title: 'BaaraLink',
       debugShowCheckedModeBanner: false,
-
-      // ── Theming ──────────────────────────────────────────────────────────
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
-
-      // ── Routing ──────────────────────────────────────────────────────────
-      routerConfig: router,
-
-      // ── Localization ─────────────────────────────────────────────────────
-      // Must include GlobalMaterialLocalizations + GlobalCupertinoLocalizations
-      // for Flutter to handle fr locale correctly
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: const [
-        Locale('fr'), // Français — primary
-        Locale('en'), // English — fallback
-      ],
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: ref.watch(themeModeProvider),
+      routerConfig: ref.watch(routerProvider),
       locale: const Locale('fr'),
-
-      // ── Global builder — text scale clamping ─────────────────────────────
+      supportedLocales: const [Locale('fr'), Locale('en')],
+      // ignore: deprecated_member_use (voir lib/state/providers.dart : material_ui incompatible)
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: (context, child) {
-        final mediaQuery = MediaQuery.of(context);
+        // Limite le zoom texte pour préserver la mise en page, sans bloquer l'accessibilité.
+        final mq = MediaQuery.of(context);
         return MediaQuery(
-          data: mediaQuery.copyWith(
-            textScaler: TextScaler.linear(
-              mediaQuery.textScaler.scale(1.0).clamp(0.85, 1.25),
-            ),
+          data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.3)),
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: Theme.of(context).brightness == Brightness.dark
+                ? SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent)
+                : SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+            child: child!,
           ),
-          child: child!,
         );
       },
     );

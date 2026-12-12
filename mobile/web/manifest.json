@@ -1,11 +1,11 @@
 {
-    "name": "baaralink",
-    "short_name": "baaralink",
+    "name": "BaaraLink",
+    "short_name": "BaaraLink",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F7F3EE",
+    "theme_color": "#E2622B",
+    "description": "Mise en relation Emploi & Services au Mali.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
