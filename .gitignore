@@ -35,7 +35,6 @@ pubspec.lock
 android/.gradle/
 android/key.properties
 **/android/app/google-services.json
-**/android/app/src/main/res/
 
 # iOS
 ios/.symlinks/
