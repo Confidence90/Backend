@@ -29,7 +29,7 @@ env/
 build/
 *.g.dart
 *.freezed.dart
-pubspec.lock
+# pubspec.lock est versionné : recommandé pour une application (builds reproductibles).
 
 # Android
 android/.gradle/
